@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextZeny - AI Influencer Community</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #000; color: white; font-family: sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- AUDIO ENGINE ---
+        class AudioEngine {
+            constructor() { this.ctx = null; this.isMuted = false; }
+            init() { 
+                if (!this.ctx && typeof window !== 'undefined') {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }
+            playTone(freq, type, duration, vol) {
+                if (!this.ctx || this.isMuted) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            }
+            playGreenButton() { this.playTone(600, 'triangle', 0.1, 0.05); }
+            playCashRegister() { 
+                this.playTone(1200, 'sine', 0.1, 0.1);
+                setTimeout(() => this.playTone(2000, 'sine', 0.3, 0.1), 80);
+            }
+        }
+
+        const sfx = new AudioEngine();
+
+        // --- COMPONENTS ---
+        const ActionButton = ({ text, onClick, primary = true }) => {
+            const styles = primary 
+                ? "bg-emerald-500 text-black hover:bg-emerald-400 shadow-lg" 
+                : "bg-white/5 text-white border border-white/10 hover:bg-white/10";
+            return (
+                <button 
+                    onClick={() => { sfx.playGreenButton(); onClick(); }}
+                    className={`${styles} w-full md:w-auto px-8 py-4 font-bold rounded-lg transition-all active:scale-95 uppercase tracking-wide flex items-center justify-center gap-2`}
+                >
+                    {text}
+                </button>
+            );
+        };
+
+        // --- MAIN APP ---
+        function App() {
+            const [entered, setEntered] = useState(false);
+            const [fans, setFans] = useState(500);
+            const [whaleMode, setWhaleMode] = useState(false);
+            const [claimText, setClaimText] = useState("CLAIM THIS INCOME");
+            const [claimActive, setClaimActive] = useState(false);
+
+            const monthlyEarnings = Math.floor(fans * (whaleMode ? 20 : 15));
+
+            const handleClaim = () => {
+                sfx.init();
+                sfx.playCashRegister();
+                setClaimActive(true);
+                setClaimText("⚠️ ONLY IF YOU TAKE ACTION!");
+                setTimeout(() => {
+                    setClaimText("CLAIM THIS INCOME");
+                    setClaimActive(false);
+                }, 3000);
+            };
+
+            if (!entered) {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+                        <h1 className="text-4xl font-bold mb-4">Hi, I'm Max!</h1>
+                        <p className="text-gray-400 mb-8 max-w-md">I've put this community together to help people just like you start their own simple online business without the stress.</p>
+                        <ActionButton text="Start My Simple Business" onClick={() => setEntered(true)} />
+                    </div>
+                );
+            }
+
+            return (
+                <div className="max-w-2xl mx-auto p-6 space-y-12 pb-24">
+                    <section className="text-center space-y-6">
+                        <h2 className="text-5xl font-black">Are You Ready?</h2>
+                        <div className="glass p-8 rounded-2xl">
+                            <p className="text-gray-400 uppercase text-sm tracking-widest mb-2">Estimated Monthly Income</p>
+                            <p className="text-6xl font-black text-emerald-400">${monthlyEarnings.toLocaleString()}</p>
+                            <input 
+                                type="range" min="100" max="10000" step="100" 
+                                value={fans} 
+                                onChange={(e) => setFans(e.target.value)}
+                                className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer mt-8"
+                            />
+                            <div className="flex justify-between text-xs text-gray-500 mt-2">
+                                <span>Beginner</span><span>Pro</span><span>God Mode</span>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between glass p-4 rounded-xl">
+                            <div className="text-left">
+                                <p className="font-bold">Activate VIP Tips</p>
+                                <p className="text-xs text-gray-400">Add extra earnings from super fans</p>
+                            </div>
+                            <button 
+                                onClick={() => setWhaleMode(!whaleMode)}
+                                className={`w-12 h-6 rounded-full transition-colors ${whaleMode ? 'bg-emerald-500' : 'bg-gray-600'}`}
+                            >
+                                <div className={`w-4 h-4 bg-white rounded-full transition-transform ${whaleMode ? 'translate-x-7' : 'translate-x-1'}`} />
+                            </button>
+                        </div>
+
+                        <ActionButton text={claimText} onClick={handleClaim} />
+                    </section>
+
+                    <section className="space-y-4">
+                        <h3 className="text-2xl font-bold">What is an AI Influencer?</h3>
+                        <p className="text-gray-400 leading-relaxed">
+                            An AI Influencer is a digital person made with smart computer tools. They look and act like real people on social media, but they never sleep and can work 24/7 without getting tired.
+                        </p>
+                    </section>
+
+                    <section className="space-y-8">
+                        <h3 className="text-2xl font-bold">Real World Examples</h3>
+                        <div className="glass p-6 rounded-xl space-y-2">
+                            <h4 className="text-xl font-bold">Aitana Lopez</h4>
+                            <p className="text-emerald-400 font-mono text-sm">Fitness Model • $11,000 / Month</p>
+                            <p className="text-gray-400 text-sm italic">"She isn't real, but she posts workout photos and talks to fans. She makes more money than most doctors."</p>
+                        </div>
+                    </section>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
